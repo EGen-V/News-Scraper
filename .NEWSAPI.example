@@ -1,0 +1,15 @@
+# NewsAPI.org Configuration
+# =========================
+# Free tier: 100 requests per day per key
+# Register at https://newsapi.org/register
+# Add multiple keys to rotate and stay within daily limits
+
+# Primary API key
+NEWSAPI_KEY_1=your_newsapi_key_1_here
+
+# Secondary API key (optional - for rotation)
+NEWSAPI_KEY_2=your_newsapi_key_2_here
+
+# Add more keys as needed (NEWSAPI_KEY_3, NEWSAPI_KEY_4, etc.)
+# NEWSAPI_KEY_3=your_newsapi_key_3_here
+# NEWSAPI_KEY_4=your_newsapi_key_4_here

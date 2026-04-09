@@ -1,0 +1,43 @@
+# Python compiled files
+*.pyc
+ 
+# Virtual environment
+venv
+ 
+#Database
+*.db
+ 
+# Output files
+*.jsonl
+*.jsonl.bak
+*.csv
+*.xlsx
+*.txt
+!requirements.txt
+*.json
+
+# Logs
+*.logs 
+*.log
+*.stdout
+*.stderr
+
+# Temporary files
+*.tmp
+
+# Backup files
+*.bak
+
+# IDE files
+.vscode
+.idea
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+.env.local
+.NEWSAPI
+
