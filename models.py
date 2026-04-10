@@ -1,3 +1,4 @@
+"""
 Pydantic V2 models for Argus News Scraper.
 Ensures all scraped articles meet quality standards before writing to disk.
 
