@@ -2,7 +2,7 @@
   <img src="static/logo.png" alt="Argus News Scraper Logo" width="400">
 </p>
 
-# 👁️ Argus News Scraper v1.0
+# 👁️ Argus News Scraper v1.1
 
 <div align="center">
 
@@ -25,9 +25,9 @@
 ## 🚀 Key Features
 
 - **👁️ Panoptic Coverage**: Simultaneously tracks 7 major Middle East publications with unblinking precision.
-- **🛡️ FingerprintVault v1.0**: Weighted rotation of 8 distinct TLS/JA3 profiles to bypass sophisticated WAFs.
+- **🛡️ 7-Layer Fetch Architecture**: Adaptive routing between `curl_cffi`, `aiohttp`, `Crawl4AI`, `Playwright Stealth`, `Selenium`, `BeautifulSoup` + `LXML`, and `AI Extraction`.
+- **🚦 AutoThrottle & SmartRouter**: Scrapy-inspired adaptive rate limiting based on dynamic server latency, combined with historical strategy learning.
 - **🧠 Caveman AI Extraction**: Fallback NLP chain utilizing OpenRouter to autonomously categorize and tag articles when metadata is missing.
-- **🚦 SmartRouter Intelligence**: Dynamically learns the most efficient fetching strategy (Direct HTTP vs. Headless Browser) per domain.
 - **🍪 SessionCache**: Drastically reduces browser overhead by capturing and reusing clearance cookies for standard HTTP requests.
 - **📉 Semantic Deduplication**: MinHash LSH detection ensures your dataset contains unique content, not near-duplicate reports.
 
@@ -37,7 +37,7 @@
 
 ### 1. Requirements
 - Python 3.10+
-- Playwright (with Chromium)
+- Chromium (for Playwright/Selenium)
 - Redis (Optional, for advanced caching)
 - Tor (Optional, for IP rotation)
 
@@ -76,7 +76,7 @@ Argus features a high-visibility, color-coded console output designed for long-r
 
 ```text
 20:45:00 ℹ SemanticDedup: Active (threshold=0.8)
-20:45:01 ℹ 🚀 ARGUS SCRAPER v1.0 | Target: Multiple Sources
+20:45:01 ℹ 🚀 ARGUS SCRAPER v1.1 | Target: Multiple Sources
 20:45:01 ✓ [200] Processed: /world/middle-east/2026-04.html
 20:45:02 ⚠ WAYBACK: snapshot=20231105
 20:45:03 ✗ [404] Failed to retrieve: /dead-link...

@@ -1,11 +1,11 @@
-# 👁️ Argus v1.0: Claude AI System Guide
+# 👁️ Argus v1.1: Claude AI System Guide
 
 ## Project Overview
 
-This is a production-grade news scraper targeting 7 Middle East news outlets for academic NLP research. v1.0 features an **agentic architecture** for 2M+ articles with TLS fingerprint rotation, self-learning routing, and semantic deduplication.
+This is a production-grade news scraper targeting 7 Middle East news outlets for academic NLP research. v1.1 features a **7-Layer Fetch Architecture** for 2M+ articles with TLS fingerprint rotation, self-learning routing with AutoThrottle, and semantic deduplication.
 
-**Key Architecture**: Async Python with v1.0 intelligent pipeline:
-- FingerprintVault → SmartRouter → SessionCache → SemanticDedup → PriorityScheduler
+**Key Architecture**: Async Python with v1.1 intelligent pipeline:
+- FingerprintVault → SmartRouter / AutoThrottle → SessionCache → SemanticDedup → PriorityScheduler
 
 ## File Structure
 
@@ -42,7 +42,7 @@ def database_operation(data):
 await loop.run_in_executor(None, database_operation, data)
 ```
 
-### 2. v1.0 Component Initialization
+### 2. v1.1 Component Initialization
 
 **CRITICAL**: Instantiate components at module level in this order:
 1. `fingerprints = FingerprintVault()`
@@ -86,7 +86,8 @@ record = ArticleRecord(**data)
 ## Key Functions Reference
 
 ### fetch_with_retry(url, source, ...)
-- Handles SmartRouter strategy ordering (curl -> aiohttp -> browser).
+- Handles SmartRouter strategy ordering (curl -> aiohttp -> crawl4ai -> browser -> selenium).
+- Uses Scrapy-inspired AutoThrottle for dynamic rate-limits.
 - Manages FingerprintVault rotation and SessionCache cookie handoff.
 
 ### process_url(url, source, ...)

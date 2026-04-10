@@ -1,21 +1,21 @@
-# 👁️ Argus v1.0: Gemini AI System Guide
+# 👁️ Argus v1.1: Gemini AI System Guide
 
 ## Project Summary
 
 This is a production news scraper for academic NLP research targeting 7 Middle East news outlets (2008-2026). It collects 2M+ articles with advanced anti-detection measures, semantic deduplication, and AI-powered extraction.
 
-**Architecture**: Async Python (asyncio) with v1.0 intelligent pipeline:
-- FingerprintVault → SmartRouter → SessionCache → SemanticDedup → PriorityScheduler
+**Architecture**: Async Python (asyncio) with v1.1 intelligent pipeline (7-Layer Fetch Architecture):
+- FingerprintVault → SmartRouter / AutoThrottle → SessionCache → SemanticDedup → PriorityScheduler
 
 ## Quick Reference
 
 | Component | Pattern | File |
 |-----------|---------|------|
 | Database writes | `DBPool` with `run_in_executor()` | scraper.py |
-| HTTP requests | SmartRouter → curl_cffi / aiohttp / browser | scraper.py |
+| HTTP requests | SmartRouter / AutoThrottle → curl/aiohttp/crawl4ai/browser/selenium | scraper.py |
 | IP rotation | Tor SOCKS5 + stem control | scraper.py |
 | TLS fingerprinting | FingerprintVault (8 profiles) | scraper.py |
-| Browser stealth | playwright-stealth + canvas noise | scraper.py |
+| Browser stealth | Playwright/Selenium + request blocking | scraper.py |
 | Cookie caching | SessionCache (browser→HTTP handoff) | scraper.py |
 | Article extraction | Schema → NLP → AI fallback chain | scraper.py |
 | Near-duplicate detection | SemanticDedup (MinHash + SHA-256) | scraper.py |
@@ -86,7 +86,7 @@ semantic_dedup = SemanticDedup()          # Independent
 # PriorityScheduler — created in main() after URL discovery
 ```
 
-## v1.0 Key Functions
+## v1.1 Key Functions
 
 ### FingerprintVault
 
@@ -96,17 +96,20 @@ profile = fingerprints.get_profile(prefer_arabic=True)
 # Returns: BrowserProfile(name, user_agent, accept_language, sec_ch_ua, impersonate, weight)
 ```
 
-### SmartRouter
+### AutoThrottle & SmartRouter
 
 ```python
-# Get per-domain optimal strategy order
+# Get per-domain optimal strategy order (v1.1)
 order = smart_router.get_strategy_order("aljazeera.net")
-# Returns: ["curl", "aiohttp", "browser"] (ordered by success rate)
+# Returns: ["curl", "aiohttp", "crawl4ai", "browser", "selenium"] (ordered by success rate)
 
-# Record outcome for learning
+# AutoThrottle dynamic delay
+delay = auto_throttle.get_delay("aljazeera.net")
+await asyncio.sleep(delay)
+
+# Record outcome
+auto_throttle.record_response("aljazeera.net", latency, status_code)
 smart_router.record("aljazeera.net", "curl", success=True)
-
-# Persist to JSON
 smart_router.save()
 ```
 

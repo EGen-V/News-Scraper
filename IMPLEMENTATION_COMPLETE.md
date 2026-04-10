@@ -1,20 +1,20 @@
-# Argus News Scraper v1.0 - Implementation Complete
+# Argus News Scraper v1.1 - Implementation Complete
 
-## Project Status: PRODUCTION READY (v1.0)
+## Project Status: PRODUCTION READY (v1.1)
 
-The v1.0 architectural upgrade is complete. The system is optimized for a **2,000,000+ article harvest** using intelligent routing, fingerprint rotation, and semantic deduplication.
+The v1.1 architectural upgrade is complete. The system is optimized for a **2,000,000+ article harvest** using intelligent routing, fingerprint rotation, and semantic deduplication.
 
 ---
 
 ## Deliverables Summary
 
 ### Core Scraper (7 files)
-1. **scraper.py** (~3,100 lines) - Main scraper with v1.0 agentic pipeline
+1. **scraper.py** (~3,100 lines) - Main scraper with v1.1 7-layer architecture
 2. **models.py** (~150 lines) - Pydantic ArticleRecord & NewsArticle schemas
 3. **config.py** (~150 lines) - Multi-channel discovery configuration
-4. **requirements.txt** - Added `pydantic`, `datasketch`, `playwright-stealth`
-5. **.env.example** + **.NEWSAPI.example** + **.OPENROUTER.example**
-6. **run.sh** - Updated for v1.0 dependency auto-install
+4. **requirements.txt** - Added `crawl4ai`, `selenium`, `selenium-wire`
+5. **.env.example** + **.OPENROUTER.example**
+6. **run.sh** - Updated for v1.1 dependency auto-install
 7. **README.md** - With Mermaid architecture diagram
 
 ### Utility Tools (3 files)
@@ -34,9 +34,9 @@ The v1.0 architectural upgrade is complete. The system is optimized for a **2,00
 
 ### 🛡️ Resilience & Stealth
 - [x] **FingerprintVault**: 8 weighted TLS/JA3 profiles
-- [x] **SmartRouter**: Learning-based strategy selection
+- [x] **AutoThrottle & SmartRouter**: Learning-based strategy selection with dynamic latency-based Scrapy-like delays
 - [x] **SessionCache**: Browser-to-HTTP cookie handoff
-- [x] **Stealth Farm**: `playwright-stealth` with noise injection
+- [x] **7-Layer Architecture**: native support for Crawl4AI, Playwright, Selenium, curl, aiohttp, BeautifulSoup, and LXML
 - [x] **Dynamic Tor**: NEWNYM circuit rotation
 
 ### 🔍 Discovery & Scheduling
@@ -93,5 +93,5 @@ python3 test_scraper.py
 ---
 
 **Implementation Date**: April 10, 2026  
-**Status**: v1.0 Production Ready  
-**Version**: 3.0.0
+**Status**: v1.1 Production Ready  
+**Version**: 3.1.0

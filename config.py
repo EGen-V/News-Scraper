@@ -26,6 +26,14 @@ DELAY_DEFAULT = (1.5, 4.5)  # (min, max) seconds, uniform random
 DELAY_ARABNEWS = (4.0, 8.0)  # Arab News has aggressive bot detection
 BACKOFF_SCHEDULE = [2, 4, 8]  # Exponential backoff for 5xx errors (seconds)
 
+# v1.1 Scrapy-Inspired AutoThrottle
+AUTOTHROTTLE_ENABLED = True
+AUTOTHROTTLE_TARGET_CONCURRENCY = 1.0
+
+# v1.1 Library Timeouts
+SELENIUM_TIMEOUT = 20
+CRAWL4AI_TIMEOUT = 30
+
 # ============================================================================
 # Date Filtering
 # ============================================================================
@@ -38,7 +46,7 @@ DATE_TO = "2026-12-31"  # End of target date range
 CATEGORY_BLACKLIST = [
     "sport", "sports", "entertainment", "art", "arts", "culture", 
     "lifestyle", "style", "life", "games", "gaming",
-    "tech", "health", "travel"
+    "cooking", "health", "travel"
 ]
 
 # ============================================================================

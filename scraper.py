@@ -1,18 +1,31 @@
 #!/usr/bin/env python3
 """
-Argus News Scraper — v1.0
+Argus News Scraper — v1.1
 ================================
 Production-grade, resumable, anti-detection scraper for 7 Middle East outlets.
 
-v1.0 Upgrades:
+v1.1 — 7-Layer Scraping Architecture:
+  • Layer 1: curl_cffi — TLS-fingerprinted HTTP (fastest, lowest footprint)
+  • Layer 2: aiohttp — Async HTTP with Brotli + session pooling
+  • Layer 3: Crawl4AI — Async browser wrapper with LLM-ready markdown output
+  • Layer 4: Playwright Stealth — Full headless browser with canvas/WebGL noise
+  • Layer 5: Selenium — Headless Chromium with CDP (different TLS fingerprint)
+  • Layer 6: BeautifulSoup + LXML — Enhanced HTML parsing with XPath + CSS
+  • Layer 7: AI Extraction — OpenRouter Gemma 4 fallback (article rescue)
+
+  Scrapy-Inspired Patterns:
+  • AutoThrottle — Adaptive per-domain rate limiting based on response times
+  • Middleware pipeline — Request/response hooks for logging and metrics
+  • Spider yield pattern — Structured URL discovery with priority scheduling
+
+v1.0 Core (preserved):
   • FingerprintVault — 8 TLS/JA3 browser profiles with weighted rotation
-  • SmartRouter — learns per-domain optimal fetch strategy (curl/aiohttp/browser)
+  • SmartRouter — learns per-domain optimal fetch strategy
   • SessionCache — hybrid browser→HTTP cookie handoff (90% fewer browser launches)
   • Browser Stealth Farm — canvas/WebGL noise injection via playwright-stealth
   • SemanticDedup — MinHash LSH near-duplicate detection (0.8 Jaccard threshold)
   • PriorityScheduler — value-based URL ordering (recent > standard > undated)
-  • API Discovery Agent — sniffs internal GraphQL/REST APIs for direct data access
-  • Pydantic Validation — ArticleRecord schema with quality scoring + boilerplate rejection
+  • Pydantic Validation — ArticleRecord schema with quality scoring
 
 v0.5 Foundation (preserved):
   • Declarative SourceSchema system — add new sources without touching code
@@ -87,12 +100,21 @@ Controller,        _STEM          = _try_import("stem.control", "Controller")
 pyarrow,           _PYARROW       = _try_import("pyarrow")
 pq,                _PARQUET       = _try_import("pyarrow.parquet")
 
-# v3.0 optional imports
+# v1.0 optional imports
 MinHash,           _MINHASH       = _try_import("datasketch", "MinHash")
 MinHashLSH,        _MINHASH_LSH   = _try_import("datasketch", "MinHashLSH")
 stealth_async,     _PW_STEALTH    = _try_import("playwright_stealth", "stealth")
 
-# Pydantic (v3.0 validation)
+# v1.1 — Extended scraping layers
+AsyncWebCrawler,   _CRAWL4AI      = _try_import("crawl4ai", "AsyncWebCrawler")
+_crawl4ai_browser, _CRAWL4AI_BC   = _try_import("crawl4ai", "BrowserConfig")
+_crawl4ai_run,     _CRAWL4AI_RC   = _try_import("crawl4ai", "CrawlerRunConfig")
+selenium_webdriver, _SELENIUM     = _try_import("selenium.webdriver")
+_sel_options,      _SEL_OPTS      = _try_import("selenium.webdriver.chrome.options", "Options")
+_sel_service,      _SEL_SVC       = _try_import("selenium.webdriver.chrome.service", "Service")
+lxml_html,         _LXML_HTML     = _try_import("lxml.html")
+
+# Pydantic (v1.0 validation)
 try:
     from models import ArticleRecord
     from pydantic import ValidationError
@@ -665,9 +687,24 @@ def extract_with_schema(
 
 def _nlp_fallback(html: str, url: str) -> Optional[str]:
     """
-    Try trafilatura → newspaper3k → readability-lxml in order.
+    Try lxml.html → trafilatura → newspaper3k → readability-lxml in order.
     Returns first result ≥ 100 chars, else None.
     """
+    # lxml.html fast extraction (v1.1)
+    if _LXML_HTML:
+        try:
+            doc = lxml_html.fromstring(html)
+            # Remove scripts, styles, and other non-content
+            from lxml.etree import strip_elements
+            strip_elements(doc, "script", "style", "noscript", "header", "footer", "nav", "aside")
+            text = doc.text_content()
+            # Collapse whitespace
+            text = " ".join(text.split())
+            if text and len(text) >= 100:
+                return text
+        except Exception:
+            pass
+
     # trafilatura
     if _TRAFILATURA and trafilatura:
         try:
@@ -1219,8 +1256,11 @@ class SmartRouter:
     def record(self, domain: str, strategy: str, success: bool) -> None:
         """Record a fetch outcome for learning."""
         if domain not in self._stats:
-            self._stats[domain] = {"curl": 0, "aiohttp": 0, "browser": 0,
-                                   "curl_fail": 0, "aiohttp_fail": 0, "browser_fail": 0}
+            self._stats[domain] = {
+                "curl": 0, "aiohttp": 0, "crawl4ai": 0, "browser": 0, "selenium": 0,
+                "curl_fail": 0, "aiohttp_fail": 0, "crawl4ai_fail": 0,
+                "browser_fail": 0, "selenium_fail": 0,
+            }
         key = strategy if success else f"{strategy}_fail"
         self._stats[domain][key] = self._stats[domain].get(key, 0) + 1
 
@@ -1231,26 +1271,105 @@ class SmartRouter:
         """
         clean_domain = domain.lower().replace("www.", "")
 
-        # Known SPA domains → browser first
+        # Build available strategies (only include installed layers)
+        _ALL_STRATEGIES = ["curl", "aiohttp"]
+        if _CRAWL4AI:
+            _ALL_STRATEGIES.append("crawl4ai")
+        _ALL_STRATEGIES.append("browser")  # Playwright always attempted
+        if _SELENIUM:
+            _ALL_STRATEGIES.append("selenium")
+
+        # Known SPA domains → browser-class first
         if any(bd in clean_domain for bd in self._BROWSER_DOMAINS):
-            return ["browser", "curl", "aiohttp"]
+            browser_first = [s for s in ("crawl4ai", "browser", "selenium") if s in _ALL_STRATEGIES]
+            rest = [s for s in _ALL_STRATEGIES if s not in browser_first]
+            return browser_first + rest
 
         stats = self._stats.get(clean_domain)
         if not stats:
-            return ["curl", "aiohttp", "browser"]  # Default order
+            return _ALL_STRATEGIES  # Default order
 
         # Calculate success rates
         rates = {}
-        for s in ("curl", "aiohttp", "browser"):
+        for s in _ALL_STRATEGIES:
             total = stats.get(s, 0) + stats.get(f"{s}_fail", 0)
             rates[s] = stats.get(s, 0) / max(total, 1)
 
         # Sort by success rate (highest first), with curl as tiebreaker (cheapest)
-        order = sorted(rates.keys(), key=lambda s: (-rates[s], s != "curl"))
+        _cost = {"curl": 0, "aiohttp": 1, "crawl4ai": 2, "browser": 3, "selenium": 4}
+        order = sorted(rates.keys(), key=lambda s: (-rates[s], _cost.get(s, 5)))
         return order
 
 
 smart_router = SmartRouter()
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# v1.1 — AUTOTHROTTLE (Scrapy-Inspired Adaptive Rate Limiting)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class AutoThrottle:
+    """
+    Scrapy-inspired adaptive rate limiting per domain.
+    Tracks response latency and adjusts delay dynamically:
+      - Fast responses → reduce delay toward minimum
+      - Slow responses → increase delay (server under stress)
+      - 429/503 → hard penalty (doubles delay)
+    """
+
+    def __init__(
+        self,
+        min_delay: float = 0.5,
+        max_delay: float = 15.0,
+        start_delay: float = 2.0,
+        target_concurrency: float = 1.0,
+    ):
+        self._min_delay = min_delay
+        self._max_delay = max_delay
+        self._start_delay = start_delay
+        self._target_concurrency = target_concurrency
+        self._delays: Dict[str, float] = {}          # domain → current delay
+        self._latencies: Dict[str, List[float]] = {}  # domain → recent latencies
+
+    def get_delay(self, domain: str) -> float:
+        """Get the current adaptive delay for a domain."""
+        return self._delays.get(domain, self._start_delay)
+
+    def record_response(self, domain: str, latency: float, status: int = 200) -> None:
+        """
+        Record a response and adjust delay for the domain.
+        Uses exponential moving average of latencies.
+        """
+        if domain not in self._latencies:
+            self._latencies[domain] = []
+        self._latencies[domain].append(latency)
+        # Keep last 10 latencies
+        if len(self._latencies[domain]) > 10:
+            self._latencies[domain] = self._latencies[domain][-10:]
+
+        current = self._delays.get(domain, self._start_delay)
+
+        # Hard penalty for rate limiting or server errors
+        if status in (429, 503):
+            new_delay = min(current * 2.0, self._max_delay)
+            self._delays[domain] = new_delay
+            return
+
+        # Adaptive: adjust based on latency vs target
+        avg_latency = sum(self._latencies[domain]) / len(self._latencies[domain])
+        # Target: each request should take at least target_concurrency * delay
+        ideal_delay = avg_latency / self._target_concurrency
+        # Smooth adjustment (EMA-style)
+        new_delay = current * 0.7 + ideal_delay * 0.3
+        new_delay = max(self._min_delay, min(new_delay, self._max_delay))
+        self._delays[domain] = new_delay
+
+    @property
+    def stats(self) -> Dict[str, float]:
+        return dict(self._delays)
+
+
+auto_throttle = AutoThrottle()
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1694,6 +1813,100 @@ async def _fetch_aiohttp(url: str, session: aiohttp.ClientSession,
 
 _browser_sem = None
 
+async def _fetch_crawl4ai(url: str, domain: str = "") -> Tuple[int, str]:
+    """
+    v1.1 Layer: Crawl4AI wrapper for complex SPAs.
+    Returns cleaned Markdown converted back to standard text.
+    """
+    if not _CRAWL4AI or not _CRAWL4AI_BC or not _CRAWL4AI_RC:
+        raise TransientError("Crawl4AI not installed")
+
+    browser_config = _crawl4ai_browser(
+        headless=True,
+        verbose=False,
+        text_mode=True,  # Optimizes performance by disabling images
+    )
+    # Use strict timeout and wait till network is idle
+    run_config = _crawl4ai_run(
+        word_count_threshold=10,
+        cache_mode="bypass",
+    )
+
+    try:
+        async with AsyncWebCrawler(config=browser_config) as crawler:
+            result = await crawler.arun(url=url, config=run_config)
+            if not result or not result.markdown:
+                raise TransientError("Crawl4AI returned empty output")
+            # We return it as "HTML" because BS4 will just extract the text
+            # from the markdown, which works perfectly fine.
+            return 200, f"<html><body>{result.markdown}</body></html>"
+    except Exception as exc:
+        raise TransientError(f"crawl4ai failed: {exc}")
+
+
+async def _fetch_selenium(url: str, domain: str = "") -> Tuple[int, str]:
+    """
+    v1.1 Layer: Headless Selenium with CDP/Stealth args.
+    Used as an alternate fingerprint when Playwright is fingerprinted.
+    Extracts cookies for SessionCache.
+    """
+    if not _SELENIUM:
+        raise TransientError("Selenium not installed")
+
+    # Run in loop executor since Selenium is synchronous
+    def run_sel():
+        opts = _sel_options()
+        opts.add_argument("--headless=new")
+        opts.add_argument("--disable-gpu")
+        opts.add_argument("--no-sandbox")
+        opts.add_argument("--disable-dev-shm-usage")
+        opts.add_argument("--disable-blink-features=AutomationControlled")
+        opts.add_experimental_option("excludeSwitches", ["enable-automation"])
+        opts.add_experimental_option("useAutomationExtension", False)
+        # Randomize user agent
+        opts.add_argument(f"user-agent={_active_profile.user_agent}")
+        # Page load strategy: none (return immediately, we wait manually)
+        opts.page_load_strategy = "eager"
+
+        driver = selenium_webdriver.Chrome(options=opts)
+        try:
+            # Stealth JS
+            driver.execute_cdp_cmd(
+                "Page.addScriptToEvaluateOnNewDocument",
+                {
+                    "source": "Object.defineProperty(navigator, 'webdriver', {get: () => undefined})"
+                },
+            )
+            driver.set_page_load_timeout(config.SELENIUM_TIMEOUT)
+            driver.get(url)
+            html = driver.page_source
+
+            if domain:
+                try:
+                    cookies = driver.get_cookies()
+                    cookie_dict = {c["name"]: c["value"] for c in cookies}
+                    if cookie_dict:
+                        session_cache.store_cookies(domain, cookie_dict)
+                except Exception:
+                    pass
+
+            return html
+        finally:
+            try:
+                driver.quit()
+            except Exception:
+                pass
+
+    try:
+        loop = asyncio.get_running_loop()
+        sem = await _get_browser_sem()
+        async with sem:
+            html = await loop.run_in_executor(None, run_sel)
+            return 200, html
+    except Exception as exc:
+        raise TransientError(f"selenium failed: {exc}")
+
+
 async def _get_browser_sem() -> asyncio.Semaphore:
     global _browser_sem
     if _browser_sem is None:
@@ -1733,6 +1946,14 @@ async def _fetch_browser(url: str, domain: str = "") -> Tuple[int, str]:
                 )
 
                 page = await context.new_page()
+
+                # Puppeteer-style Network Interception (Block images, fonts, media)
+                async def abort_media(route):
+                    if route.request.resource_type in {"image", "media", "font", "stylesheet"}:
+                        await route.abort()
+                    else:
+                        await route.continue_()
+                await page.route("**/*", abort_media)
 
                 # Inject stealth scripts (canvas noise, WebGL spoofing)
                 if _PW_STEALTH and stealth_async:
@@ -1837,13 +2058,22 @@ async def fetch_with_retry(
 
     async def _try_strategy(coro_fn, strategy_name):
         for wait in config.BACKOFF_SCHEDULE:
+            throttle_delay = auto_throttle.get_delay(domain)
+            await asyncio.sleep(throttle_delay)
+            
+            start_t = time.monotonic()
             try:
                 status, html = await coro_fn()
+                latency = time.monotonic() - start_t
+                auto_throttle.record_response(domain, latency, status)
+                
                 if html and len(html) > 200:
                     smart_router.record(domain, strategy_name, True)
                     return status, html
                 break
             except BlockedError:
+                latency = time.monotonic() - start_t
+                auto_throttle.record_response(domain, latency, 403)
                 smart_router.record(domain, strategy_name, False)
                 await tor.rotate()
                 # Rotate fingerprint on block
@@ -1851,6 +2081,8 @@ async def fetch_with_retry(
                 headers.update(_stealth_headers(source, _active_profile))
                 await asyncio.sleep(wait)
             except TransientError:
+                latency = time.monotonic() - start_t
+                auto_throttle.record_response(domain, latency, 502)
                 smart_router.record(domain, strategy_name, False)
                 await asyncio.sleep(wait)
         return None, None
@@ -1869,16 +2101,35 @@ async def fetch_with_retry(
             )
             if html:
                 return status, html
+                
+        elif strategy == "crawl4ai":
+            status, html = await _try_strategy(
+                lambda: _fetch_crawl4ai(url, domain), "crawl4ai"
+            )
+            if html:
+                return status, html
 
         elif strategy == "browser":
             try:
+                throttle_delay = auto_throttle.get_delay(domain)
+                await asyncio.sleep(throttle_delay)
+                start_t = time.monotonic()
                 status, html = await _fetch_browser(url, domain=domain)
+                latency = time.monotonic() - start_t
                 if html and len(html) > 200:
+                    auto_throttle.record_response(domain, latency, status)
                     smart_router.record(domain, "browser", True)
                     return status, html
             except Exception as exc:
                 smart_router.record(domain, "browser", False)
                 log.debug(f"Browser fetch failed: {exc!r}")
+                
+        elif strategy == "selenium":
+            status, html = await _try_strategy(
+                lambda: _fetch_selenium(url, domain), "selenium"
+            )
+            if html:
+                return status, html
 
     raise PermanentError("all fetch strategies exhausted")
 

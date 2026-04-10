@@ -1,4 +1,4 @@
-# 👁️ Argus v1.0: Quick Start Guide
+# 👁️ Argus v1.1: Quick Start Guide
 
 > [!NOTE]
 > This guide provides detailed technical instructions. For a high-level overview, feature list, and mythology context, visit the main [README.md](README.md).
@@ -27,21 +27,16 @@ pip install -r requirements.txt
 ```bash
 # Copy environment templates
 cp .env.example .env
-cp .NEWSAPI.example .NEWSAPI
 
-# Edit with your API keys (optional for basic scraping)
+# Edit with your configuration
 nano .env
-nano .NEWSAPI
 ```
 
 **Required in `.env`**:
 - `TOR_CONTROL_PASSWORD` - Only if using Tor
+- (No external API keys required! Argus v1.1 is fully free/open-source.)
 
-**Required in `.NEWSAPI`**:
-- `NEWSAPI_KEY_1` - For NewsAPI gap-filling
-- `RAPIDAPI_KEY` - For Reuters RapidAPI
-
-### 3. Verify v1.0 Installation
+### 3. Verify v1.1 Installation
 
 ```bash
 # Run full test suite

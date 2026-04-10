@@ -6,6 +6,18 @@ All critical bugs and architectural issues have been fixed in the scraper implem
 
 ---
 
+## Date: 2026-04-10 (v1.1 Update)
+
+### 7-Layer Fetch Architecture
+**Problem**: Needed robust extraction capabilities without relying on external paid APIs (like Firecrawl) but matching Puppeteer functionality.
+**Solution**: Implemented a 7-layer architecture integrating `curl_cffi`, `aiohttp`, `Crawl4AI`, `Playwright Stealth`, `Selenium`, `BeautifulSoup`, and `LXML`. Playwright natively handles network interception and stealth to fully replace Puppeteer dependencies without porting JS logic.
+
+### AutoThrottle Implementation
+**Problem**: Static delays limit scraping efficiency and can trigger WAFs when servers are slow.
+**Solution**: Built native async `AutoThrottle` mimicking Scrapy's algorithm to dynamically adjust delays per-domain based on response latency and target concurrency.
+
+---
+
 ## 1. Import & Dependency Fixes
 
 ### Added Missing Import
