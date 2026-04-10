@@ -1692,6 +1692,14 @@ async def _fetch_aiohttp(url: str, session: aiohttp.ClientSession,
         raise TransientError(f"aiohttp: {exc!r}")
 
 
+_browser_sem = None
+
+async def _get_browser_sem() -> asyncio.Semaphore:
+    global _browser_sem
+    if _browser_sem is None:
+        _browser_sem = asyncio.Semaphore(2)  # Max 2 concurrent browsers
+    return _browser_sem
+
 async def _fetch_browser(url: str, domain: str = "") -> Tuple[int, str]:
     """
     v3.0 Browser Stealth Farm:
@@ -1700,11 +1708,13 @@ async def _fetch_browser(url: str, domain: str = "") -> Tuple[int, str]:
     - Falls back to nodriver if playwright unavailable
     """
     # Try playwright with stealth first (canvas/WebGL noise)
-    if _PLAYWRIGHT and async_playwright:
-        try:
-            async with async_playwright() as pw:
-                browser = await pw.chromium.launch(
-                    headless=True,
+    sem = await _get_browser_sem()
+    async with sem:
+        if _PLAYWRIGHT and async_playwright:
+            try:
+                async with async_playwright() as pw:
+                    browser = await pw.chromium.launch(
+                        headless=True,
                     args=[
                         "--disable-blink-features=AutomationControlled",
                         "--disable-features=IsolateOrigins,site-per-process",
@@ -1773,22 +1783,22 @@ async def _fetch_browser(url: str, domain: str = "") -> Tuple[int, str]:
 
                 await browser.close()
                 return 200, html
-        except Exception as exc:
-            log.debug(f"playwright stealth failed: {exc!r}")
+            except Exception as exc:
+                log.debug(f"playwright stealth failed: {exc!r}")
 
-    # Fallback: nodriver
-    if _NODRIVER and uc:
-        try:
-            browser = await uc.start()
-            page    = await browser.get(url)
-            await asyncio.sleep(2)
-            html    = await page.get_content()
-            await browser.stop()
-            return 200, html
-        except Exception as exc:
-            log.debug(f"nodriver failed: {exc!r}")
+        # Fallback: nodriver
+        if _NODRIVER and uc:
+            try:
+                browser = await uc.start()
+                page    = await browser.get(url)
+                await asyncio.sleep(2)
+                html    = await page.get_content()
+                await browser.stop()
+                return 200, html
+            except Exception as exc:
+                log.debug(f"nodriver failed: {exc!r}")
 
-    raise TransientError("no browser backend available")
+        raise TransientError("no browser backend available")
 
 
 async def fetch_with_retry(
@@ -2922,6 +2932,7 @@ async def main(
     test_mode:     bool         = False,
     source_filter: Optional[str]= None,
 ) -> None:
+    start_time = datetime.now()
     base_logger.info("")
     base_logger.info("=" * 70)
     base_logger.info(f"{Fore.CYAN}🚀 ARGUS SCRAPER v1.0 | Target: {source_filter or 'Multiple Sources'}{Style.RESET_ALL}")

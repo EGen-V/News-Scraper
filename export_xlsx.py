@@ -34,7 +34,7 @@ def export_to_xlsx(output_dir="output"):
                         # Remove timezone information from dates since Excel doesn't handle tz-aware datetimes well
                         if 'date' in col.lower() or 'time' in col.lower() or col == 'scraped_at':
                             try:
-                                df[col] = pd.to_datetime(df[col], errors='ignore').dt.tz_localize(None)
+                                df[col] = pd.to_datetime(df[col], errors='coerce').dt.tz_localize(None)
                             except:
                                 pass
 
@@ -52,7 +52,7 @@ def export_to_xlsx(output_dir="output"):
                     df[col] = df[col].apply(lambda x: json.dumps(x, ensure_ascii=False) if isinstance(x, (list, dict)) else x)
                 if 'date' in col.lower() or 'time' in col.lower() or col == 'scraped_at':
                     try:
-                        df[col] = pd.to_datetime(df[col], errors='ignore').dt.tz_localize(None)
+                        df[col] = pd.to_datetime(df[col], errors='coerce').dt.tz_localize(None)
                     except:
                         pass
             df.to_excel(out_path, index=False)
