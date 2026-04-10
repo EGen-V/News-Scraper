@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Progress Monitor for Middle East News Scraper
+Progress Monitor for Argus News Scraper
 
 Real-time progress tracking with tqdm progress bars and live statistics.
 
@@ -14,7 +14,7 @@ Usage:
     monitor.finish()
 
 Author: ErebusTN
-Date: 2026-04-09
+Date: 2026-04-10
 """
 
 import sys

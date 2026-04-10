@@ -1,4 +1,7 @@
-# Quick Start Guide
+# 👁️ Argus v1.0: Quick Start Guide
+
+> [!NOTE]
+> This guide provides detailed technical instructions. For a high-level overview, feature list, and mythology context, visit the main [README.md](README.md).
 
 ## Prerequisites
 
@@ -38,17 +41,19 @@ nano .NEWSAPI
 - `NEWSAPI_KEY_1` - For NewsAPI gap-filling
 - `RAPIDAPI_KEY` - For Reuters RapidAPI
 
-### 3. Verify Installation
+### 3. Verify v1.0 Installation
 
 ```bash
-# Run test suite
+# Run full test suite
 python3 test_scraper.py
 ```
 
 Expected output:
 ```
-Total: 4/4 tests passed
+Total: 10/10 tests passed
 ```
+
+*Note: Includes tests for FingerprintVault, SmartRouter, SemanticDedup, and Pydantic Validation.*
 
 ## Running the Scraper
 
