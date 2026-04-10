@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-JSONL Output Validator for Middle East News Scraper
+JSONL Output Validator for Argus News Scraper
 
 Validates output files for data quality, encoding, and completeness.
 Generates detailed validation reports.
@@ -11,7 +11,7 @@ Usage:
     python3 validate_output.py output/ --source aljazeera_en
 
 Author: ErebusTN
-Date: 2026-04-09
+Date: 2026-04-10
 """
 
 import json
@@ -21,6 +21,8 @@ from pathlib import Path
 from collections import defaultdict
 from datetime import datetime
 from typing import Dict, List, Any, Tuple
+
+import config
 
 
 class OutputValidator:
@@ -170,13 +172,14 @@ class OutputValidator:
         return result
     
     def _validate_date(self, date_str: str) -> bool:
-        """Check if date is within valid range (2011-2026)."""
+        """Check if date is within the configured range."""
         try:
-            # Try parsing various date formats
             from dateutil import parser as date_parser
             dt = date_parser.parse(date_str)
-            return 2011 <= dt.year <= 2026
-        except:
+            year_from = int(config.DATE_FROM[:4])
+            year_to = int(config.DATE_TO[:4])
+            return year_from <= dt.year <= year_to
+        except Exception:
             return False
     
     def print_summary(self):

@@ -1,43 +1,53 @@
-# Python compiled files
+# Python
+__pycache__/
 *.pyc
- 
+*.pyo
+*.egg-info/
+
 # Virtual environment
-venv
- 
-#Database
-*.db
- 
+venv/
+
+# Database
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
+# v3.0 persisted state (regeneratable)
+data/dedup_index.pkl
+
 # Output files
-*.jsonl
-*.jsonl.bak
-*.csv
-*.xlsx
-*.txt
-!requirements.txt
-*.json
+output/*.jsonl
+output/*.csv
+output/*.xlsx
+output/*.zip
+
+# Failed URL logs
+failed_urls.txt
+failed_urls.tsv
+
+# Validation reports
+validation_report.json
 
 # Logs
-*.logs 
-*.log
-*.stdout
-*.stderr
+logs/*.log
+logs/*.log.*
 
 # Temporary files
 *.tmp
-
-# Backup files
 *.bak
 
 # IDE files
-.vscode
-.idea
+.vscode/
+.idea/
+*.swp
+*.swo
 
 # OS files
 .DS_Store
 Thumbs.db
 
-# Environment variables
+# Secrets
 .env
 .env.local
 .NEWSAPI
-
+.OPENROUTER

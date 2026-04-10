@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Database Tools for Middle East News Scraper
+Database Tools for Argus News Scraper
 
 Utilities for inspecting, managing, and recovering scraper progress.
 
@@ -15,7 +15,7 @@ Usage:
     python3 db_tools.py vacuum
 
 Author: ErebusTN
-Date: 2026-04-09
+Date: 2026-04-10
 """
 
 import sqlite3

@@ -1,0 +1,9 @@
+# OpenRouter API Configuration
+# =============================
+# Model: google/gemma-4-26b-a4b-it:free
+# Keys rotate automatically when quota is hit (429/402)
+# Register at https://openrouter.ai and get free API keys
+
+OPENROUTER_KEY_1=your_openrouter_key_here
+OPENROUTER_KEY_2=your_openrouter_key_here
+# Add more keys for rotation (OPENROUTER_KEY_3, etc.)

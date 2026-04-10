@@ -1,0 +1,58 @@
+{
+  "arabnews.com": {
+    "curl": 91,
+    "aiohttp": 0,
+    "browser": 9,
+    "curl_fail": 19,
+    "aiohttp_fail": 9,
+    "browser_fail": 0
+  },
+  "aljazeera.com": {
+    "curl": 100,
+    "aiohttp": 0,
+    "browser": 0,
+    "curl_fail": 0,
+    "aiohttp_fail": 0,
+    "browser_fail": 0
+  },
+  "middleeasteye.net": {
+    "curl": 100,
+    "aiohttp": 0,
+    "browser": 0,
+    "curl_fail": 0,
+    "aiohttp_fail": 0,
+    "browser_fail": 0
+  },
+  "aljazeera.net": {
+    "curl": 100,
+    "aiohttp": 0,
+    "browser": 0,
+    "curl_fail": 0,
+    "aiohttp_fail": 0,
+    "browser_fail": 0
+  },
+  "alarabiya.net": {
+    "curl": 100,
+    "aiohttp": 0,
+    "browser": 0,
+    "curl_fail": 19,
+    "aiohttp_fail": 0,
+    "browser_fail": 0
+  },
+  "bbc.co.uk": {
+    "curl": 0,
+    "aiohttp": 0,
+    "browser": 1,
+    "curl_fail": 0,
+    "aiohttp_fail": 0,
+    "browser_fail": 0
+  },
+  "bbc.com": {
+    "curl": 86,
+    "aiohttp": 0,
+    "browser": 2,
+    "curl_fail": 0,
+    "aiohttp_fail": 0,
+    "browser_fail": 0
+  }
+}
